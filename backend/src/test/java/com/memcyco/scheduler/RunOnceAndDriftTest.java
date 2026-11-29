@@ -30,6 +30,7 @@ class RunOnceAndDriftTest {
 	@Autowired ScheduleService service;
 	@Autowired ScheduleRepository schedules;
 	@Autowired RunRepository runs;
+	@Autowired org.quartz.Scheduler quartz;
 
 	/**
 	 * Two instances racing one fire agree on (schedule_id, fire_time, attempt),
@@ -77,6 +78,34 @@ class RunOnceAndDriftTest {
 				.isInstanceOf(RuntimeException.class);
 
 		assertThat(schedules.findById(id)).as("row rolled back with the trigger").isEmpty();
+	}
+
+	/**
+	 * Recovery is opt-in per schedule, and the choice reaches Quartz's job
+	 * detail. Default off preserves at-most-once for a crashed fire.
+	 */
+	@Test
+	void crashRecoveryIsOptInAndReachesQuartz() throws Exception {
+		UUID plain = UUID.randomUUID();
+		var a = new Schedule(plain, "default", "log", "{\"message\":\"x\"}",
+				"CRON", "{}", ZoneId.of("UTC"));
+		service.create(a, new TimingSpec.Cron("0 0 12 * * ?"));
+
+		UUID recovering = UUID.randomUUID();
+		var b = new Schedule(recovering, "opted in", "log", "{\"message\":\"x\"}",
+				"CRON", "{}", ZoneId.of("UTC"));
+		b.setRecoverOnCrash(true);
+		service.create(b, new TimingSpec.Cron("0 0 12 * * ?"));
+
+		assertThat(schedules.findById(plain).orElseThrow().isRecoverOnCrash()).isFalse();
+		assertThat(schedules.findById(recovering).orElseThrow().isRecoverOnCrash()).isTrue();
+
+		assertThat(quartz.getJobDetail(org.quartz.JobKey.jobKey(plain.toString(),
+				com.memcyco.scheduler.timing.TriggerFactory.JOB_GROUP))
+				.requestsRecovery()).isFalse();
+		assertThat(quartz.getJobDetail(org.quartz.JobKey.jobKey(recovering.toString(),
+				com.memcyco.scheduler.timing.TriggerFactory.JOB_GROUP))
+				.requestsRecovery()).isTrue();
 	}
 
 	private UUID persistedSchedule() {

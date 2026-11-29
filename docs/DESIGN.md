@@ -33,10 +33,14 @@ duplicates.
 
 **If an instance dies mid-run**, the job's transaction never commits: no
 `run_history` row, no advanced trigger state. Quartz's cluster check-in (5s)
-recovers the trigger on the surviving instance. `requestRecovery(false)` means
-the interrupted fire is not replayed — the next scheduled fire happens normally.
-This is at-most-once for a crashed fire, which we chose deliberately: replaying
-a half-finished side effect is worse than skipping one.
+recovers the trigger on the surviving instance.
+
+Whether the interrupted fire is *replayed* is per-schedule, via
+`recover_on_crash`. It defaults to false — at-most-once, the next scheduled
+fire happens normally — because replaying a half-finished side effect is worse
+than skipping one. A schedule whose task is safe to repeat opts in, and the
+flag is passed to Quartz as `requestRecovery`, proven in
+`RunOnceAndDriftTest`.
 
 **No drift** comes from `LocalDataSourceJobStore`, which joins the Spring
 transaction. The schedule row and its trigger are written in one commit, so a
@@ -105,9 +109,8 @@ First three things next:
 1. **A real eval run against Claude**, with the numbers published here.
 2. **An overlap policy** (skip / queue / allow), the first thing a long-running
    task will need.
-3. **Recovery for fires interrupted by a crash**, which today are skipped
-   rather than replayed — a deliberate choice, but one a user should be able to
-   override per schedule.
+3. **Per-task retry and backoff settings**, which are global constants today
+   (3 attempts, 1s/4s/16s) rather than a property of the task or schedule.
 
 ## Scale
 

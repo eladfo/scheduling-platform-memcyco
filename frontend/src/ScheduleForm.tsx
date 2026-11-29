@@ -22,6 +22,7 @@ export function ScheduleForm({
   const [atTime, setAtTime] = useState('09:30');
   const [atInstant, setAtInstant] = useState('');
   const [timezone, setTimezone] = useState('Europe/Berlin');
+  const [recoverOnCrash, setRecoverOnCrash] = useState(false);
   const [preview, setPreview] = useState<{ description: string; runs: string[] } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -49,7 +50,7 @@ export function ScheduleForm({
   const save = async () => {
     setErrors({});
     try {
-      const body = { name, taskId, params, timingType, timingSpec, timezone };
+      const body = { name, taskId, params, timingType, timingSpec, timezone, recoverOnCrash };
       // An edit takes effect from the next run; the backend reschedules the trigger.
       await (editing ? api.update(editing.id, body) : api.create(body));
       onSaved();
@@ -155,6 +156,16 @@ export function ScheduleForm({
 
       <label htmlFor="timezone">time zone</label>
       <input id="timezone" aria-label="time zone" value={timezone} onChange={(e) => setTimezone(e.target.value)} />
+
+      <label>
+        <input
+          type="checkbox"
+          aria-label="replay a fire interrupted by a crash"
+          checked={recoverOnCrash}
+          onChange={(e) => setRecoverOnCrash(e.target.checked)}
+        />
+        replay a fire interrupted by a crash
+      </label>
 
       <button onClick={showPreview}>Preview next 5 runs</button>
       <button onClick={save}>{editing ? 'Update' : 'Save'}</button>

@@ -91,6 +91,7 @@ public class ScheduleController {
 		var schedule = new Schedule(UUID.randomUUID(), request.name(), request.taskId(),
 				mapper.writeValueAsString(request.params()), request.timingType(),
 				mapper.writeValueAsString(request.timingSpec()), zone);
+		schedule.setRecoverOnCrash(Boolean.TRUE.equals(request.recoverOnCrash()));
 		return ResponseEntity.ok(view(service.create(schedule, spec)));
 	}
 
@@ -110,6 +111,7 @@ public class ScheduleController {
 		var updated = new Schedule(id, request.name(), request.taskId(),
 				mapper.writeValueAsString(request.params()), request.timingType(),
 				mapper.writeValueAsString(request.timingSpec()), zone);
+		updated.setRecoverOnCrash(Boolean.TRUE.equals(request.recoverOnCrash()));
 		return ResponseEntity.ok(view(service.update(updated, spec)));
 	}
 

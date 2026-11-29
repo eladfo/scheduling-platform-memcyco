@@ -73,7 +73,7 @@ public class PlannerController {
 					TimingSpec spec = TimingSpecs.parse(p.timingType(), p.timingSpec());
 					var runs = triggers.preview(spec, zone, 5);
 					var dto = new Dtos.ScheduleRequest(p.name(), p.taskId(), p.params(),
-							p.timingType(), p.timingSpec(), p.timezone());
+							p.timingType(), p.timingSpec(), p.timezone(), false);
 					yield ResponseEntity.ok(new PlanResponse("proposed", null, dto,
 							p.restatement(), runs));
 				}

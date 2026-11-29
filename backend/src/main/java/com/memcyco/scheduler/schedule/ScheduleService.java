@@ -41,7 +41,7 @@ public class ScheduleService {
 		// Quartz workers run outside this transaction. Registering the job before
 		// commit lets a worker pick up the trigger and find no schedule row, so
 		// the trigger is only created once the row is durably visible.
-		afterCommit(() -> scheduler.scheduleJob(jobFor(saved.getId()), trigger));
+		afterCommit(() -> scheduler.scheduleJob(jobFor(saved), trigger));
 		// getNextFireTime() is only populated once Quartz schedules the trigger,
 		// which now happens after commit, so compute the first fire directly.
 		saved.setNextRunAt(firstFireOf(trigger));
@@ -80,11 +80,13 @@ public class ScheduleService {
 		return JobKey.jobKey(id.toString(), TriggerFactory.JOB_GROUP);
 	}
 
-	private JobDetail jobFor(UUID id) {
+	private JobDetail jobFor(Schedule schedule) {
 		return JobBuilder.newJob(ScheduleJob.class)
-				.withIdentity(jobKey(id))
-				.usingJobData(ScheduleJob.SCHEDULE_ID, id.toString())
-				.requestRecovery(false)
+				.withIdentity(jobKey(schedule.getId()))
+				.usingJobData(ScheduleJob.SCHEDULE_ID, schedule.getId().toString())
+				// Quartz replays this fire on another instance after a crash only
+				// when the schedule opted in; otherwise the fire is skipped.
+				.requestRecovery(schedule.isRecoverOnCrash())
 				.build();
 	}
 

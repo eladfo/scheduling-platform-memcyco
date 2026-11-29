@@ -11,7 +11,8 @@ public final class Dtos {
 
 	/** The one shape a schedule arrives in, from the form or from the model. */
 	public record ScheduleRequest(String name, String taskId, Map<String, Object> params,
-			String timingType, Map<String, Object> timingSpec, String timezone) {}
+			String timingType, Map<String, Object> timingSpec, String timezone,
+			Boolean recoverOnCrash) {}
 
 	public record ScheduleView(UUID id, String name, String taskId, String timingType,
 			String description, String timezone, Instant nextRunAt, String status,

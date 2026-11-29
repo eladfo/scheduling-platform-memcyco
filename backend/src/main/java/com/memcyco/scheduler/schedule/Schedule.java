@@ -55,6 +55,14 @@ public class Schedule {
 	@Column(name = "last_run_id")
 	private UUID lastRunId;
 
+	/**
+	 * Replay a fire that was interrupted by an instance crash. Off by default:
+	 * re-running a half-finished side effect is worse than skipping one, so a
+	 * schedule opts in only when its task is safe to repeat.
+	 */
+	@Column(name = "recover_on_crash")
+	private boolean recoverOnCrash;
+
 	@Column(name = "created_at")
 	private Instant createdAt = Instant.now();
 
@@ -88,6 +96,8 @@ public class Schedule {
 	public Instant getNextRunAt() { return nextRunAt; }
 	public UUID getLastRunId() { return lastRunId; }
 	public long getVersion() { return version; }
+	public boolean isRecoverOnCrash() { return recoverOnCrash; }
+	public void setRecoverOnCrash(boolean v) { this.recoverOnCrash = v; }
 
 	public void setStatus(Status s) { this.status = s; this.updatedAt = Instant.now(); }
 	public void setNextRunAt(Instant at) { this.nextRunAt = at; }
