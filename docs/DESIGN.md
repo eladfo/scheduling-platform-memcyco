@@ -31,9 +31,12 @@ the database rather than of the scheduler's correctness. Both instances derive
 the same `fire_time` from the trigger, so a race collides rather than
 duplicates.
 
-**If an instance dies mid-run**, the job's transaction never commits: no
-`run_history` row, no advanced trigger state. Quartz's cluster check-in (5s)
-recovers the trigger on the surviving instance.
+**If an instance dies mid-run**, the job's own transaction never commits, so
+there is no `run_history` row for that attempt. Quartz's trigger state is a
+separate matter: Quartz commits the acquisition — advancing the trigger and
+writing the fired-trigger entry — *before* the job body runs, so that fire is
+not re-offered by itself. What recovers is the instance: after the cluster
+check-in interval (5s) another node reclaims the dead instance's entries.
 
 Whether the interrupted fire is *replayed* is per-schedule, via
 `recover_on_crash`. It defaults to false — at-most-once, the next scheduled
@@ -42,10 +45,23 @@ than skipping one. A schedule whose task is safe to repeat opts in, and the
 flag is passed to Quartz as `requestRecovery`, proven in
 `RunOnceAndDriftTest`.
 
-**No drift** comes from `LocalDataSourceJobStore`, which joins the Spring
-transaction. The schedule row and its trigger are written in one commit, so a
-partial failure rolls back both. `RunOnceAndDriftTest` proves it by failing
-trigger construction after the row is written and asserting the row is gone.
+**No drift, and its exact limit.** The job store is
+`LocalDataSourceJobStore` on the application's own `DataSource`, so Quartz
+reads and writes trigger state through the shared transaction.
+
+Trigger *registration*, however, runs `afterCommit` — deliberately outside the
+transaction. Registering inside it let a Quartz worker on another connection
+acquire the trigger before the schedule row was visible ("Fire for unknown
+schedule"). The cost of that choice:
+
+- A failure in **trigger construction**, before commit, rolls back the row.
+  This is what `RunOnceAndDriftTest` proves, and it is the only case proven.
+- A failure in **`scheduleJob` itself**, after commit, leaves a committed
+  schedule row with no trigger. The schedule is then inert — it never fires,
+  rather than firing unrecorded — but this is not atomic and is not tested.
+
+So "the row and the trigger change together" holds for the pre-commit path
+only. The registration-failure window is a real gap, not a guarantee.
 
 ## Time
 
@@ -75,8 +91,13 @@ same `ParamValidator` and the same `TimingSpecs.parse` as a hand-filled form,
 Planning saves nothing; the user confirms by POSTing the proposal to
 `/api/schedules`, which validates it a second time.
 
-**Cost and timeout.** 10s HTTP timeout, 512 max output tokens. No key means
-`FakeSchedulePlanner`, so the build, the app and all tests work without one.
+**Cost and timeout.** 10s HTTP timeout, 512 max output tokens.
+
+**Without a key the feature is off, not silently degraded.**
+`GET /api/plan/status` reports `modelConfigured: false` and the UI disables the
+plain-language input with a message saying so. `FakeSchedulePlanner` is used
+only by the tests and by `evals/run.sh`; it is never presented to a user as a
+model.
 
 **What the evaluation showed.** `evals/run.sh` reports accuracy per category
 over 16 cases. **The committed numbers are for the deterministic fake, not a
@@ -92,6 +113,12 @@ model choosing to refuse rather than to be helpful.
 ## Cuts
 
 Two kinds of absence, kept separate on purpose.
+
+**No test with two live schedulers.** Run-once is proven by the unique
+constraint in `RunOnceAndDriftTest` and by a manual two-instance Compose run
+(a schedule created on instance 1 was visible from instance 2, and consecutive
+fires were executed one by each instance). An automated test that starts a
+second clustered scheduler against the same database is the missing piece.
 
 **Decided against, within this scope.** Overlap and misfire policies, metrics,
 auth, pagination and live updates are out of scope per the brief. The one with

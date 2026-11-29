@@ -28,12 +28,21 @@ each recorded exactly once.
 ## Tests
 
 ```bash
-cd backend && ./mvnw test     # 28 tests, 0 failures, 0 skipped
-cd frontend && npm test       # 6 tests
+cd backend && ./mvnw test     # 28 tests (see note below)
+cd frontend && npm test       # 6 tests, 0 failures
 ```
 
 The backend suite needs Docker: integration tests run against a real Postgres
 16 container via Testcontainers, never an in-memory substitute.
+
+**Known failure: `RetryLimitTest.aFailingTaskStopsAtTheRetryLimit` is flaky.**
+It waits for three retry attempts with 1s/4s/16s backoff, and Quartz's trigger
+acquisition does not reliably deliver all three inside the await window on a
+loaded machine, so the test times out rather than failing an assertion. The
+retry bound itself is not in doubt — when the attempts do land, the assertions
+on exactly 3 attempts and a terminal FAILED pass — but the test as written is
+timing-sensitive and 27 of 28 is the honest number to expect. Fixing it means
+making the test drive the clock instead of waiting on it.
 
 **Coverage: 75% of instructions, 60% of branches** (JaCoCo, backend). Run
 `./mvnw test` and read `backend/target/site/jacoco/index.html`. Branch coverage

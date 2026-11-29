@@ -75,8 +75,14 @@ Do not state a guarantee without one.
 | Validation by field | `ApiTest` — unknown, missing and wrong-typed params |
 | Server error in the UI | `ScheduleForm.test.tsx` — error renders on the named field |
 
-Current: 27 backend + 6 frontend, 0 failures. Coverage 75% instructions,
-60% branches. Update these numbers here and in the README when they change.
+Current: 28 backend + 6 frontend. Coverage 75% instructions, 60% branches.
+
+`RetryLimitTest.aFailingTaskStopsAtTheRetryLimit` is flaky: it waits on real
+Quartz acquisition for three backed-off retries and times out on a loaded
+machine, so expect 27 of 28. The bound it asserts is correct; the waiting is
+the problem. Fix it by driving the clock rather than widening the timeout.
+
+Update these numbers here and in the README together when they change.
 
 ## Honesty
 
