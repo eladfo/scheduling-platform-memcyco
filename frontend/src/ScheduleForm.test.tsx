@@ -64,3 +64,34 @@ test('shows the five run preview returned by the backend', async () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
   });
 });
+
+/** Each timing type must send the shape its backend parser expects. */
+test.each([
+  ['Interval', { every: 15, unit: 'MINUTES' }],
+  ['Weekly', { days: ['MONDAY'], at: '09:30' }],
+])('%s sends its own timing spec, not a cron expression', async (label, expected) => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ description: 'x', runs: [] }),
+  });
+  vi.stubGlobal('fetch', fetchMock);
+
+  render(<ScheduleForm tasks={tasks} onSaved={() => {}} />);
+  await userEvent.selectOptions(screen.getByLabelText('timing'), label);
+  await userEvent.click(screen.getByText('Preview next 5 runs'));
+
+  await waitFor(() => {
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.timingSpec).toEqual(expected);
+  });
+});
+
+test('weekly days are selectable', async () => {
+  render(<ScheduleForm tasks={tasks} onSaved={() => {}} />);
+  await userEvent.selectOptions(screen.getByLabelText('timing'), 'Weekly');
+
+  const friday = screen.getByLabelText('FRIDAY');
+  expect(friday).not.toBeChecked();
+  await userEvent.click(friday);
+  expect(friday).toBeChecked();
+});

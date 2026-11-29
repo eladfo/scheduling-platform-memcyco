@@ -85,4 +85,39 @@ class ApiTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$[?(@.name=='noon log')]").exists());
 	}
+
+	/** Every timing type the UI can send must parse and preview. */
+	@Test
+	void everyTimingTypePreviews() throws Exception {
+		String[] bodies = {
+			"""
+			{"timingType":"INTERVAL","timingSpec":{"every":15,"unit":"MINUTES"},
+			 "timezone":"UTC"}""",
+			"""
+			{"timingType":"WEEKLY","timingSpec":{"days":["MONDAY"],"at":"09:30"},
+			 "timezone":"Europe/Berlin"}""",
+			"""
+			{"timingType":"CRON","timingSpec":{"expression":"0 0 12 * * ?"},
+			 "timezone":"UTC"}""",
+			"""
+			{"timingType":"ONE_TIME","timingSpec":{"at":"2027-01-01T00:00:00Z"},
+			 "timezone":"UTC"}""",
+		};
+		for (String body : bodies) {
+			mvc.perform(post("/api/preview").contentType(MediaType.APPLICATION_JSON)
+					.content(body))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.runs").isNotEmpty())
+					.andExpect(jsonPath("$.description").isNotEmpty());
+		}
+	}
+
+	/** A bad cron expression is a 400 against its field, not a 500. */
+	@Test
+	void aBadCronExpressionIsRejectedAgainstItsField() throws Exception {
+		mvc.perform(post("/api/preview").contentType(MediaType.APPLICATION_JSON).content("""
+				{"timingType":"CRON","timingSpec":{"expression":"not a cron"},
+				 "timezone":"UTC"}"""))
+				.andExpect(status().isBadRequest());
+	}
 }

@@ -16,12 +16,26 @@ export function ScheduleForm({
   const [params, setParams] = useState<Record<string, unknown>>({});
   const [timingType, setTimingType] = useState('CRON');
   const [expression, setExpression] = useState('0 0 12 * * ?');
+  const [every, setEvery] = useState(15);
+  const [unit, setUnit] = useState<'MINUTES' | 'HOURS'>('MINUTES');
+  const [days, setDays] = useState<string[]>(['MONDAY']);
+  const [atTime, setAtTime] = useState('09:30');
+  const [atInstant, setAtInstant] = useState('');
   const [timezone, setTimezone] = useState('Europe/Berlin');
   const [preview, setPreview] = useState<{ description: string; runs: string[] } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const task = tasks.find((t) => t.id === taskId);
-  const timingSpec = { expression };
+
+  // Each timing type sends the shape its backend parser expects.
+  const timingSpec: Record<string, unknown> =
+    timingType === 'INTERVAL'
+      ? { every, unit }
+      : timingType === 'WEEKLY'
+        ? { days, at: atTime }
+        : timingType === 'ONE_TIME'
+          ? { at: atInstant ? new Date(atInstant).toISOString() : '' }
+          : { expression };
 
   const showPreview = async () => {
     setErrors({});
@@ -88,8 +102,55 @@ export function ScheduleForm({
         <option value="ONE_TIME">One time</option>
       </select>
 
-      <label htmlFor="expression">cron expression</label>
-      <input id="expression" aria-label="cron expression" value={expression} onChange={(e) => setExpression(e.target.value)} />
+      {timingType === 'CRON' && (
+        <>
+          <label htmlFor="expression">cron expression</label>
+          <input id="expression" aria-label="cron expression" value={expression} onChange={(e) => setExpression(e.target.value)} />
+        </>
+      )}
+
+      {timingType === 'INTERVAL' && (
+        <>
+          <label htmlFor="every">every</label>
+          <input id="every" type="number" min={1} aria-label="every" value={every} onChange={(e) => setEvery(Number(e.target.value))} />
+          <select aria-label="unit" value={unit} onChange={(e) => setUnit(e.target.value as 'MINUTES' | 'HOURS')}>
+            <option value="MINUTES">minutes</option>
+            <option value="HOURS">hours</option>
+          </select>
+        </>
+      )}
+
+      {timingType === 'WEEKLY' && (
+        <>
+          <fieldset>
+            <legend>days</legend>
+            {['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map((d) => (
+              <label key={d}>
+                <input
+                  type="checkbox"
+                  aria-label={d}
+                  checked={days.includes(d)}
+                  onChange={(e) =>
+                    setDays(e.target.checked ? [...days, d] : days.filter((x) => x !== d))
+                  }
+                />
+                {d.slice(0, 3).toLowerCase()}
+              </label>
+            ))}
+          </fieldset>
+          <label htmlFor="atTime">at</label>
+          <input id="atTime" type="time" aria-label="at" value={atTime} onChange={(e) => setAtTime(e.target.value)} />
+        </>
+      )}
+
+      {timingType === 'ONE_TIME' && (
+        <>
+          <label htmlFor="atInstant">run at</label>
+          <input id="atInstant" type="datetime-local" aria-label="run at" value={atInstant} onChange={(e) => setAtInstant(e.target.value)} />
+        </>
+      )}
+
+      {errors['timingSpec'] && <span role="alert">{errors['timingSpec']}</span>}
       {errors['timingSpec.expression'] && <span role="alert">{errors['timingSpec.expression']}</span>}
 
       <label htmlFor="timezone">time zone</label>
