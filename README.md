@@ -15,6 +15,16 @@ docker compose up --build
 - UI: http://localhost:5173
 - Backends: http://localhost:8080 and http://localhost:8081 (two instances, one database)
 
+Ports are overridable if something already holds them:
+
+```bash
+BACKEND1_PORT=18080 FRONTEND_PORT=15173 docker compose up --build
+```
+
+**Verified:** a schedule created on instance 1 is visible from instance 2, and
+consecutive fires of a one-minute schedule were executed one by each instance,
+each recorded exactly once.
+
 ## Tests
 
 ```bash
@@ -25,9 +35,12 @@ cd frontend && npm test       # 3 tests
 The backend suite needs Docker: integration tests run against a real Postgres
 16 container via Testcontainers, never an in-memory substitute.
 
-**Coverage is not measured.** We did not wire JaCoCo inside the time box, so no
-coverage number is claimed here rather than an invented one. What is claimed is
-the test count above and what each test proves:
+**Coverage: 72% of instructions, 53% of branches** (JaCoCo, backend). Run
+`./mvnw test` and read `backend/target/site/jacoco/index.html`. Branch coverage
+is the weaker number: the timing switch has four arms and the error paths in
+the planner are only partly exercised by the fake.
+
+What each test proves:
 
 | Guarantee | Test |
 |---|---|

@@ -1,6 +1,24 @@
 # One database, two backend instances. Each fire runs once across both:
 # Quartz is clustered on the shared JDBC job store, and run_history's unique
 # constraint rejects a duplicate if two instances ever race the same fire.
+
+# Anchored separately from ports: a merge key cannot override a key the anchor
+# already defines, so sharing a block that contains `ports` makes both
+# instances bind the same host port.
+x-backend: &backend
+  build:
+    context: ../backend
+  environment:
+    DB_HOST: db
+    DB_NAME: scheduler
+    DB_USER: scheduler
+    DB_PASSWORD: scheduler
+    # Natural-language scheduling is disabled with a clear message when unset.
+    SCHEDULER_LLM_API_KEY: ${SCHEDULER_LLM_API_KEY:-}
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
   db:
     image: postgres:16-alpine
@@ -14,26 +32,15 @@ services:
       timeout: 3s
       retries: 20
 
-  backend-1: &backend
-    build:
-      context: ../backend
-    environment: &backend-env
-      DB_HOST: db
-      DB_NAME: scheduler
-      DB_USER: scheduler
-      DB_PASSWORD: scheduler
-      # Natural-language scheduling is disabled with a clear message when unset.
-      SCHEDULER_LLM_API_KEY: ${SCHEDULER_LLM_API_KEY:-}
-    depends_on:
-      db:
-        condition: service_healthy
+  backend-1:
+    <<: *backend
     ports:
-      - "8080:8080"
+      - "${BACKEND1_PORT:-8080}:8080"
 
   backend-2:
     <<: *backend
     ports:
-      - "8081:8080"
+      - "${BACKEND2_PORT:-8081}:8080"
 
   frontend:
     build:
@@ -41,4 +48,4 @@ services:
     depends_on:
       - backend-1
     ports:
-      - "5173:80"
+      - "${FRONTEND_PORT:-5173}:80"

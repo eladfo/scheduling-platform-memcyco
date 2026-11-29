@@ -47,6 +47,12 @@ export const api = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     }).then(json<{ description: string; runs: string[] }>),
+  update: (id: string, body: unknown) =>
+    fetch(`/api/schedules/${id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(json<ScheduleView>),
   create: (body: unknown) =>
     fetch('/api/schedules', {
       method: 'POST',
