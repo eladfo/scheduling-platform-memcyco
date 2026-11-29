@@ -11,7 +11,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * same rules as manual input before anything is shown or saved.
  */
 @Component("llmSchedulePlanner")
-@ConditionalOnProperty(name = "scheduler.llm.api-key")
+@ConditionalOnExpression("!'${scheduler.llm.api-key:}'.isEmpty()")
 public class LlmSchedulePlanner implements SchedulePlanner {
 
 	private static final Logger log = LoggerFactory.getLogger(LlmSchedulePlanner.class);
