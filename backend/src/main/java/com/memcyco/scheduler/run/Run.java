@@ -57,6 +57,14 @@ public class Run {
 		this.endedAt = Instant.now();
 	}
 
+	/** Failed, but another attempt is already scheduled for {@code at}. */
+	public void retrying(Instant at) {
+		this.status = Status.RETRYING;
+		this.nextAttemptAt = at;
+	}
+
+	public Instant getNextAttemptAt() { return nextAttemptAt; }
+
 	public void failed(String message) {
 		this.status = Status.FAILED;
 		this.error = message;

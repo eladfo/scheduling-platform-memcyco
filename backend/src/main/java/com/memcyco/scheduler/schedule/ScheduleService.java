@@ -11,6 +11,8 @@ import org.quartz.SchedulerException;
 import org.quartz.Trigger;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Writes the schedule row and its Quartz trigger in one transaction.
@@ -36,7 +38,10 @@ public class ScheduleService {
 		Schedule saved = repository.save(schedule);
 		Trigger trigger = triggers.build(saved.getId(), spec, saved.getZone());
 
-		scheduler.scheduleJob(jobFor(saved.getId()), trigger);
+		// Quartz workers run outside this transaction. Registering the job before
+		// commit lets a worker pick up the trigger and find no schedule row, so
+		// the trigger is only created once the row is durably visible.
+		afterCommit(() -> scheduler.scheduleJob(jobFor(saved.getId()), trigger));
 		saved.setNextRunAt(trigger.getNextFireTime() == null
 				? null : trigger.getNextFireTime().toInstant());
 		return repository.save(saved);
@@ -81,5 +86,29 @@ public class ScheduleService {
 				.usingJobData(ScheduleJob.SCHEDULE_ID, id.toString())
 				.requestRecovery(false)
 				.build();
+	}
+
+	/** Runs after the current transaction commits, or immediately if there is none. */
+	private void afterCommit(SchedulerAction action) throws SchedulerException {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			action.run();
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(
+				new TransactionSynchronization() {
+					@Override public void afterCommit() {
+						try {
+							action.run();
+						}
+						catch (SchedulerException e) {
+							throw new IllegalStateException("Could not register trigger", e);
+						}
+					}
+				});
+	}
+
+	@FunctionalInterface
+	private interface SchedulerAction {
+		void run() throws SchedulerException;
 	}
 }
