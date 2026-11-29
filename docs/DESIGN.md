@@ -87,12 +87,16 @@ model choosing to refuse rather than to be helpful.
 
 ## Cuts
 
-Not built: schedule editing in the UI (the API supports it), overlap and
-misfire policies, metrics, auth, pagination, live updates.
+Not built: overlap and misfire policies, metrics, auth, pagination, live
+updates. Timing types other than cron are selectable in the form but only cron
+has a dedicated editor, so interval and weekly are entered as cron today.
 
 First three things next:
-1. **A real eval run against Claude**, with the numbers published here.
-2. **Edit in the UI**, reusing the create form — the API and tests already exist.
+1. **A real eval run against Claude**, with the numbers published here. This is
+   the biggest honesty gap in the submission: the harness is real, the numbers
+   are the fake's.
+2. **Per-type timing editors** in the form, so weekly and interval do not
+   require cron syntax.
 3. **An overlap policy** (skip / queue / allow), which is the first thing a
    long-running task will need.
 
@@ -136,4 +140,9 @@ test.
 3. **An architecture argument made on a wrong premise.** It argued against
    Quartz owning the fire times on the grounds that the job store could not join
    a Spring transaction. `LocalDataSourceJobStore` does exactly that. The
-   reviewer caught it, and the design changed as a result.
+   reviewer caught it, and the design changed as a result — this document
+   describes the design that argument would have prevented.
+
+A fourth, caught by running rather than testing: `docker compose up` was
+written and committed before it was ever executed. It turned out the stack came
+up fine, but the claim was in the README a commit before anyone had checked it.
