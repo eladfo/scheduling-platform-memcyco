@@ -28,7 +28,7 @@ each recorded exactly once.
 ## Tests
 
 ```bash
-cd backend && ./mvnw test     # 27 tests, 0 failures, 0 skipped
+cd backend && ./mvnw test     # 28 tests, 0 failures, 0 skipped
 cd frontend && npm test       # 6 tests
 ```
 
@@ -53,6 +53,7 @@ What each test proves:
 | Server error in the UI | `ScheduleForm.test.tsx` — the error renders against the field it names |
 | Every timing type works | `ApiTest` — all four preview end to end; `ScheduleForm.test.tsx` — each sends its own spec shape |
 | Crash recovery is opt-in | `RunOnceAndDriftTest` — the per-schedule flag reaches Quartz's job detail |
+| NL disabled without a key | `PlannerTest` — `/api/plan/status` reports it off, with the message the UI shows |
 
 ## The evaluation set
 
@@ -72,9 +73,10 @@ model run is reported here — see the AI section of the design note.
 SCHEDULER_LLM_API_KEY=sk-... docker compose up --build
 ```
 
-Unset is a supported configuration: the deterministic planner is used instead,
-everything builds, starts and passes, and plain-language scheduling returns a
-clear message rather than failing.
+Unset is a supported configuration: everything builds, starts and passes, and
+the plain-language box is disabled in the UI with a message saying no model key
+is configured and that the form still works. `GET /api/plan/status` is what the
+UI reads to decide.
 
 ## Assumptions
 

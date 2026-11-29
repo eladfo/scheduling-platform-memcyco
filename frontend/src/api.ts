@@ -59,6 +59,8 @@ export const api = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     }).then(json<ScheduleView>),
+  planStatus: () =>
+    fetch('/api/plan/status').then(json<{ modelConfigured: boolean; message: string }>),
   plan: (text: string) =>
     fetch('/api/plan', {
       method: 'POST',

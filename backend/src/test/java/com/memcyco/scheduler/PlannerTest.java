@@ -66,4 +66,19 @@ class PlannerTest {
 						.get("/api/schedules"))
 				.andExpect(jsonPath("$[?(@.name=='Weekday 9:30')]").doesNotExist());
 	}
+
+	/**
+	 * The brief requires natural-language scheduling to be disabled with a clear
+	 * message when no key is set. The suite runs without one, so this asserts the
+	 * disabled state the user actually sees.
+	 */
+	@Test
+	void withoutAKeyTheFeatureReportsItselfDisabled() throws Exception {
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+						.get("/api/plan/status"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.modelConfigured").value(false))
+				.andExpect(jsonPath("$.message").value(
+						org.hamcrest.Matchers.containsString("no model key is configured")));
+	}
 }

@@ -9,9 +9,10 @@ export function App() {
   const [text, setText] = useState('');
   const [plan, setPlan] = useState<any>(null);
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [planStatus, setPlanStatus] = useState<{ modelConfigured: boolean; message: string } | null>(null);
 
   const refresh = () => api.schedules().then(setSchedules);
-  useEffect(() => { api.tasks().then(setTasks); refresh(); }, []);
+  useEffect(() => { api.tasks().then(setTasks); api.planStatus().then(setPlanStatus); refresh(); }, []);
 
   const showRuns = async (id: string) => setRuns({ ...runs, [id]: await api.runs(id) });
 
@@ -21,8 +22,21 @@ export function App() {
 
       <section>
         <h2>Describe a schedule</h2>
-        <input aria-label="plain language" value={text} onChange={(e) => setText(e.target.value)} />
-        <button onClick={async () => setPlan(await api.plan(text))}>Propose</button>
+        {planStatus && !planStatus.modelConfigured && (
+          <p role="status">{planStatus.message}</p>
+        )}
+        <input
+          aria-label="plain language"
+          disabled={planStatus ? !planStatus.modelConfigured : true}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <button
+          disabled={planStatus ? !planStatus.modelConfigured : true}
+          onClick={async () => setPlan(await api.plan(text))}
+        >
+          Propose
+        </button>
         {plan && (
           <div>
             {plan.outcome === 'proposed' && (

@@ -28,12 +28,25 @@ public class PlannerController {
 	public record PlanRequest(String text) {}
 
 	public record PlanResponse(String outcome, String message,
-			Dtos.ScheduleRequest proposal, String restatement, List<java.time.Instant> runs) {}
+			Dtos.ScheduleRequest proposal, String restatement, List<java.time.Instant> runs,
+			boolean modelConfigured) {}
+
+	/** GET so the UI can tell the user before they type, not after. */
+	@org.springframework.web.bind.annotation.GetMapping("/status")
+	public java.util.Map<String, Object> status() {
+		return java.util.Map.of("modelConfigured", modelConfigured,
+				"message", modelConfigured
+						? "Natural-language scheduling is using the configured model."
+						: "Natural-language scheduling is disabled: no model key is "
+								+ "configured. Set SCHEDULER_LLM_API_KEY to enable it. "
+								+ "You can still create schedules with the form below.");
+	}
 
 	private final SchedulePlanner planner;
 	private final TaskRegistry tasks;
 	private final ParamValidator validator;
 	private final TriggerFactory triggers;
+	private final boolean modelConfigured;
 
 	public PlannerController(SchedulePlanner planner, TaskRegistry tasks,
 			ParamValidator validator, TriggerFactory triggers) {
@@ -41,6 +54,10 @@ public class PlannerController {
 		this.tasks = tasks;
 		this.validator = validator;
 		this.triggers = triggers;
+		// The fake is only installed when no key is set, so its presence is the
+		// signal that the feature is running without a model.
+		this.modelConfigured =
+				!(planner instanceof com.memcyco.scheduler.nl.FakeSchedulePlanner);
 	}
 
 	@PostMapping
@@ -49,10 +66,10 @@ public class PlannerController {
 
 		return switch (proposal) {
 			case SchedulePlanner.Proposal.Clarify c -> ResponseEntity.ok(
-					new PlanResponse("clarify", c.question(), null, null, null));
+					new PlanResponse("clarify", c.question(), null, null, null, modelConfigured));
 
 			case SchedulePlanner.Proposal.Refuse r -> ResponseEntity.ok(
-					new PlanResponse("refuse", r.reason(), null, null, null));
+					new PlanResponse("refuse", r.reason(), null, null, null, modelConfigured));
 
 			case SchedulePlanner.Proposal.Proposed p -> {
 				// The model's output is untrusted: same task lookup, same validator
@@ -60,13 +77,13 @@ public class PlannerController {
 				Task task = tasks.find(p.taskId()).orElse(null);
 				if (task == null) {
 					yield ResponseEntity.ok(new PlanResponse("refuse",
-							"The model proposed an unknown task.", null, null, null));
+							"The model proposed an unknown task.", null, null, null, modelConfigured));
 				}
 				var violations = validator.validate(task,
 						p.params() == null ? Map.of() : p.params());
 				if (!violations.isEmpty()) {
 					yield ResponseEntity.ok(new PlanResponse("refuse",
-							"The model proposed invalid parameters.", null, null, null));
+							"The model proposed invalid parameters.", null, null, null, modelConfigured));
 				}
 				try {
 					ZoneId zone = ZoneId.of(p.timezone());
@@ -75,12 +92,12 @@ public class PlannerController {
 					var dto = new Dtos.ScheduleRequest(p.name(), p.taskId(), p.params(),
 							p.timingType(), p.timingSpec(), p.timezone(), false);
 					yield ResponseEntity.ok(new PlanResponse("proposed", null, dto,
-							p.restatement(), runs));
+							p.restatement(), runs, modelConfigured));
 				}
 				catch (Exception e) {
 					yield ResponseEntity.ok(new PlanResponse("refuse",
 							"The model proposed a schedule this platform cannot express.",
-							null, null, null));
+							null, null, null, modelConfigured));
 				}
 			}
 		};
