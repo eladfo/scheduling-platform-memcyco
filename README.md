@@ -28,7 +28,7 @@ each recorded exactly once.
 ## Tests
 
 ```bash
-cd backend && ./mvnw test     # 26 tests, 0 failures, 0 skipped
+cd backend && ./mvnw test     # 27 tests, 0 failures, 0 skipped
 cd frontend && npm test       # 6 tests
 ```
 
@@ -52,6 +52,7 @@ What each test proves:
 | Validation by field | `ApiTest` — unknown, missing and wrong-typed parameters, each keyed |
 | Server error in the UI | `ScheduleForm.test.tsx` — the error renders against the field it names |
 | Every timing type works | `ApiTest` — all four preview end to end; `ScheduleForm.test.tsx` — each sends its own spec shape |
+| Crash recovery is opt-in | `RunOnceAndDriftTest` — the per-schedule flag reaches Quartz's job detail |
 
 ## The evaluation set
 
@@ -77,8 +78,10 @@ clear message rather than failing.
 
 ## Assumptions
 
-- **At-most-once for a crashed fire.** An instance dying mid-run does not replay
-  that fire. Replaying a half-finished side effect is worse than skipping one.
+- **At-most-once for a crashed fire, by default.** An instance dying mid-run
+  does not replay that fire, because replaying a half-finished side effect is
+  worse than skipping one. A schedule whose task is safe to repeat can opt in
+  with `recoverOnCrash`.
 - **Missed fires are not caught up.** Out of scope per the brief, so triggers
   use `withMisfireHandlingInstructionDoNothing`.
 - **Tasks are trusted code**, not user input. They are classpath components, so
