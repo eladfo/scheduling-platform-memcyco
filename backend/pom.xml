@@ -28,10 +28,10 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
-		<testcontainers.version>1.21.3</testcontainers.version>
-		<!-- Testcontainers 1.21.3 ships docker-java 3.4.2, which 400s against the
-		     Docker 29 daemon API. Pinned forward so graders on Docker 29 pass
-		     unchanged, with no machine-level config. -->
+		<testcontainers.version>1.21.4</testcontainers.version>
+		<!-- Boot 3.5.3 manages testcontainers 1.21.2 / docker-java 3.4.2, which 400s
+		     against the Docker 29 daemon API. Both pinned forward so graders on
+		     Docker 29 pass unchanged, with no machine-level config. -->
 		<docker-java.version>3.7.1</docker-java.version>
 	</properties>
 	<dependencies>

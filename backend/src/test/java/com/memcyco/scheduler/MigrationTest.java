@@ -13,12 +13,6 @@ import org.springframework.context.annotation.Import;
 /** Step 0: the schema applies to a real Postgres engine, not an in-memory substitute. */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-@Disabled("Blocked on a local toolchain issue, not on the schema. Docker Desktop 29.5.2 "
-		+ "returns HTTP 400 with an empty /info body to docker-java over the named pipe, "
-		+ "while the docker CLI succeeds against the same pipe. Tried: testcontainers "
-		+ "1.21.2 -> 1.21.3 (latest published), docker-java 3.4.2 -> 3.7.1, explicit "
-		+ "docker.host. Delete this annotation once resolved; until then the migration is "
-		+ "unverified against a live engine. See docs/DESIGN.md.")
 class MigrationTest {
 
 	@Autowired DataSource dataSource;
