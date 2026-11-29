@@ -42,8 +42,9 @@ public class ScheduleService {
 		// commit lets a worker pick up the trigger and find no schedule row, so
 		// the trigger is only created once the row is durably visible.
 		afterCommit(() -> scheduler.scheduleJob(jobFor(saved.getId()), trigger));
-		saved.setNextRunAt(trigger.getNextFireTime() == null
-				? null : trigger.getNextFireTime().toInstant());
+		// getNextFireTime() is only populated once Quartz schedules the trigger,
+		// which now happens after commit, so compute the first fire directly.
+		saved.setNextRunAt(firstFireOf(trigger));
 		return repository.save(saved);
 	}
 
@@ -53,8 +54,7 @@ public class ScheduleService {
 		Schedule saved = repository.save(schedule);
 		Trigger trigger = triggers.build(saved.getId(), spec, saved.getZone());
 		scheduler.rescheduleJob(triggers.keyFor(saved.getId()), trigger);
-		saved.setNextRunAt(trigger.getNextFireTime() == null
-				? null : trigger.getNextFireTime().toInstant());
+		saved.setNextRunAt(firstFireOf(trigger));
 		return repository.save(saved);
 	}
 
@@ -86,6 +86,11 @@ public class ScheduleService {
 				.usingJobData(ScheduleJob.SCHEDULE_ID, id.toString())
 				.requestRecovery(false)
 				.build();
+	}
+
+	private java.time.Instant firstFireOf(Trigger trigger) {
+		var at = ((org.quartz.spi.OperableTrigger) trigger).computeFirstFireTime(null);
+		return at == null ? null : at.toInstant();
 	}
 
 	/** Runs after the current transaction commits, or immediately if there is none. */
