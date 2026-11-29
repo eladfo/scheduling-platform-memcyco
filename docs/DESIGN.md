@@ -87,18 +87,27 @@ model choosing to refuse rather than to be helpful.
 
 ## Cuts
 
-Not built: overlap and misfire policies, metrics, auth, pagination, live
-updates. Timing types other than cron are selectable in the form but only cron
-has a dedicated editor, so interval and weekly are entered as cron today.
+Two kinds of absence, kept separate on purpose.
+
+**Decided against, within this scope.** Overlap and misfire policies, metrics,
+auth, pagination and live updates are out of scope per the brief. The one with
+real design weight is the overlap policy: a long task can still overlap its own
+next fire, and choosing between skip, queue and allow is a product decision we
+would want to make deliberately rather than default.
+
+**Not reached, for time or resources.** A real evaluation run: no API key was
+available inside the time box, so `evals/run.sh` measures the deterministic
+fake. The harness is real and one command runs it against whichever planner the
+backend has, but the numbers in this repo are not a model's. This is the
+biggest honesty gap in the submission.
 
 First three things next:
-1. **A real eval run against Claude**, with the numbers published here. This is
-   the biggest honesty gap in the submission: the harness is real, the numbers
-   are the fake's.
-2. **Per-type timing editors** in the form, so weekly and interval do not
-   require cron syntax.
-3. **An overlap policy** (skip / queue / allow), which is the first thing a
-   long-running task will need.
+1. **A real eval run against Claude**, with the numbers published here.
+2. **An overlap policy** (skip / queue / allow), the first thing a long-running
+   task will need.
+3. **Recovery for fires interrupted by a crash**, which today are skipped
+   rather than replayed — a deliberate choice, but one a user should be able to
+   override per schedule.
 
 ## Scale
 
