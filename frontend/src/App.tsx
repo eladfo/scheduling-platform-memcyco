@@ -8,6 +8,7 @@ export function App() {
   const [runs, setRuns] = useState<Record<string, RunView[]>>({});
   const [text, setText] = useState('');
   const [plan, setPlan] = useState<any>(null);
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
 
   const refresh = () => api.schedules().then(setSchedules);
   useEffect(() => { api.tasks().then(setTasks); refresh(); }, []);
@@ -38,7 +39,14 @@ export function App() {
         )}
       </section>
 
-      {tasks.length > 0 && <ScheduleForm tasks={tasks} onSaved={refresh} />}
+      {tasks.length > 0 && (
+        <ScheduleForm
+          key={editing?.id ?? 'new'}
+          tasks={tasks}
+          editing={editing}
+          onSaved={() => { setEditing(null); refresh(); }}
+        />
+      )}
 
       <section>
         <h2>Schedules</h2>
@@ -62,6 +70,7 @@ export function App() {
                   <button onClick={async () => { await (s.status === 'PAUSED' ? api.resume(s.id) : api.pause(s.id)); refresh(); }}>
                     {s.status === 'PAUSED' ? 'Resume' : 'Pause'}
                   </button>
+                  <button onClick={() => setEditing({ id: s.id, name: s.name })}>Edit</button>
                   <button onClick={() => showRuns(s.id)}>History</button>
                   <button onClick={async () => { await api.remove(s.id); refresh(); }}>Delete</button>
                   {runs[s.id] && (

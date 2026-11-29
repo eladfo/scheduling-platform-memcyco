@@ -28,17 +28,17 @@ each recorded exactly once.
 ## Tests
 
 ```bash
-cd backend && ./mvnw test     # 24 tests, 0 failures, 0 skipped
-cd frontend && npm test       # 3 tests
+cd backend && ./mvnw test     # 26 tests, 0 failures, 0 skipped
+cd frontend && npm test       # 6 tests
 ```
 
 The backend suite needs Docker: integration tests run against a real Postgres
 16 container via Testcontainers, never an in-memory substitute.
 
-**Coverage: 72% of instructions, 53% of branches** (JaCoCo, backend). Run
+**Coverage: 75% of instructions, 60% of branches** (JaCoCo, backend). Run
 `./mvnw test` and read `backend/target/site/jacoco/index.html`. Branch coverage
-is the weaker number: the timing switch has four arms and the error paths in
-the planner are only partly exercised by the fake.
+is the weaker number: the planner's error paths are only partly exercised by
+the deterministic fake.
 
 What each test proves:
 
@@ -51,6 +51,7 @@ What each test proves:
 | Bounded retries | `RetryLimitTest` — exactly 3 attempts, then terminal, and it does not loop |
 | Validation by field | `ApiTest` — unknown, missing and wrong-typed parameters, each keyed |
 | Server error in the UI | `ScheduleForm.test.tsx` — the error renders against the field it names |
+| Every timing type works | `ApiTest` — all four preview end to end; `ScheduleForm.test.tsx` — each sends its own spec shape |
 
 ## The evaluation set
 
